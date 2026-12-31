@@ -1,0 +1,6 @@
+{
+  "name": "Velvet Cartel: French Edition",
+  "description": "One-thumb Android PWA arcade game for rapid English-to-French vocabulary mastery with neon-noir Parisian casino style, fr-FR speech, haptics, and offline play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

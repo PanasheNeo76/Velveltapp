@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #09090b;
+    color: #fafafa;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+.safe-pt {
+  padding-top: max(env(safe-area-inset-top, 0px), 10px);
+}
+
+.safe-pb {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+
+/* Custom thin scrollbars inside tab lists */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Tactile arcade feedback animations (compositor-only) */
+@keyframes screen-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-7px, 2px, 0); }
+  30% { transform: translate3d(7px, -2px, 0); }
+  45% { transform: translate3d(-5px, -1px, 0); }
+  60% { transform: translate3d(5px, 1px, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+}
+
+.animate-screen-shake {
+  animation: screen-shake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes float-up-cash {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -18px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -68px, 0) scale(0.95);
+  }
+}
+
+.animate-float-cash {
+  animation: float-up-cash 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fever-pulse {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.45; }
+}
+
+.animate-fever-pulse {
+  animation: fever-pulse 520ms ease-in-out infinite;
+}
+
+@keyframes danger-edge {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.72; }
+}
+
+.animate-danger-edge {
+  animation: danger-edge 460ms ease-in-out infinite;
+}
+
+@keyframes safe-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-4deg) scale(1.03); }
+  40% { transform: rotate(4deg) scale(1.03); }
+  60% { transform: rotate(-3deg) scale(1.01); }
+  80% { transform: rotate(2deg) scale(1.01); }
+}
+
+.animate-safe-wobble {
+  animation: safe-wobble 1.1s ease-in-out infinite;
+}
+
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-card-pop {
+  animation: card-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rat-border {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+.animate-rat-border {
+  animation: rat-border 850ms ease-in-out infinite;
+}
+
+@keyframes mythic-shimmer {
+  0% { transform: translateX(-100%) rotate(18deg); }
+  100% { transform: translateX(220%) rotate(18deg); }
+}
+
+.mythic-foil {
+  background: linear-gradient(
+    135deg,
+    #f59e0b 0%,
+    #ec4899 25%,
+    #22d3ee 50%,
+    #10b981 75%,
+    #f59e0b 100%
+  );
+  padding: 2px;
+}
+
+.mythic-foil-shine::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  pointer-events: none;
+  animation: mythic-shimmer 2.8s ease-in-out infinite;
+}
+
+@keyframes tile-hit-burst {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.9; }
+  100% { transform: scale(0.94); opacity: 0; }
+}
+
+.animate-tile-hit {
+  animation: tile-hit-burst 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-shake,
+  .animate-fever-pulse,
+  .animate-danger-edge,
+  .animate-safe-wobble,
+  .animate-rat-border,
+  .mythic-foil-shine::after {
+    animation: none !important;
+  }
+}
