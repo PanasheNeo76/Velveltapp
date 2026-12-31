@@ -47,7 +47,7 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
             Empire Hideout
           </h2>
           <span className="font-mono text-xs text-amber-400 tabular-nums">
-            Tier {save.hideoutTier + 1}/5
+            Tier {save.hideoutTier + 1}/{HIDEOUT_TIERS.length}
           </span>
         </div>
 
@@ -132,9 +132,14 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
 
       {/* Emoji Flex Trophies */}
       <section className="space-y-2">
-        <h3 className="text-xs font-bold tracking-wider text-zinc-400">
-          FLEX TROPHIES (SHOWN ON PLAY)
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold tracking-wider text-zinc-400">
+            FLEX TROPHIES (SHOWN ON PLAY)
+          </h3>
+          <span className="font-mono text-[11px] text-amber-400 tabular-nums">
+            {save.ownedFlex.length}/{FLEX_ITEMS.length}
+          </span>
+        </div>
         <div className="grid grid-cols-3 gap-2">
           {FLEX_ITEMS.map((item) => {
             const owned = save.ownedFlex.includes(item.id);
@@ -158,8 +163,11 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
                 <span className="mt-1 text-[10.5px] font-semibold text-zinc-200 leading-tight">
                   {item.name}
                 </span>
+                <span className="text-[9.5px] text-zinc-500">
+                  {item.origin}
+                </span>
                 <span
-                  className={`mt-1 font-mono text-[10px] font-bold tabular-nums ${
+                  className={`mt-0.5 font-mono text-[10px] font-bold tabular-nums ${
                     owned ? 'text-emerald-400' : 'text-amber-300'
                   }`}
                 >

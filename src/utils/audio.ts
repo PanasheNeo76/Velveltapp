@@ -1,4 +1,5 @@
 // Pure Web Audio API synth + fr-FR SpeechSynthesis + Android navigator.vibrate()
+import { isNativeApp, triggerNativeHaptic } from './native';
 
 const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
 
@@ -106,7 +107,12 @@ export function speakFrench(text: string, enabled: boolean): void {
 }
 
 export function vibrate(pattern: number | number[], enabled: boolean): void {
-  if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  if (!enabled) return;
+  if (isNativeApp()) {
+    triggerNativeHaptic(pattern);
+    return;
+  }
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   try {
     navigator.vibrate(pattern);
   } catch {

@@ -17,9 +17,13 @@ export const DEFAULT_SAVE: PlayerSave = {
   missedWords: [],
   charms: {
     espresso: false,
+    velvetGloves: false,
     loadedDice: false,
     goldTooth: false,
+    silverWatch: false,
     snitchMagnet: false,
+    silkSuit: false,
+    diamondRing: false,
   },
   hideoutTier: 0,
   ownedFlex: [],

@@ -1,0 +1,121 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (required for Capacitor 9)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Java 21 (for Gradle 9 / AGP 9)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Initialize Android project and sync web assets
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply VelvetFR portrait lock, dark splash, and launcher icon
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+
+            // 1. Lock MainActivity to portrait orientation
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            if (fs.existsSync(manifestPath)) {
+              let xml = fs.readFileSync(manifestPath, "utf8");
+              if (!xml.includes("android:screenOrientation")) {
+                xml = xml.replace(
+                  /<activity([^>]*?)>/,
+                  "<activity$1 android:screenOrientation=\"portrait\">"
+                );
+                fs.writeFileSync(manifestPath, xml);
+              }
+            }
+
+            // 2. Dark #09090b splash / window background so cold launch never flashes white
+            const resDir = "android/app/src/main/res";
+            const valuesDir = path.join(resDir, "values");
+            fs.mkdirSync(valuesDir, { recursive: true });
+            const colorsPath = path.join(valuesDir, "velvet_colors.xml");
+            fs.writeFileSync(colorsPath, `<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="velvet_bg">#09090b</color>
+          </resources>
+          `);
+
+            const stylesPath = path.join(valuesDir, "styles.xml");
+            if (fs.existsSync(stylesPath)) {
+              let styles = fs.readFileSync(stylesPath, "utf8");
+              if (!styles.includes("android:windowBackground")) {
+                styles = styles.replace(
+                  /(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)/,
+                  "$1\n        <item name=\"android:windowBackground\">@color/velvet_bg</item>"
+                );
+              }
+              if (!styles.includes("android:statusBarColor")) {
+                styles = styles.replace(
+                  /(<style name="AppTheme\.NoActionBar"[^>]*>)/,
+                  "$1\n        <item name=\"android:statusBarColor\">@color/velvet_bg</item>\n        <item name=\"android:navigationBarColor\">@color/velvet_bg</item>"
+                );
+              }
+              fs.writeFileSync(stylesPath, styles);
+            }
+
+            // 3. Copy VelvetFR icon into Android launcher mipmap folders
+            const iconAny = "public/pwa-512x512.png";
+            const iconMask = "public/pwa-maskable-512x512.png";
+            if (fs.existsSync(iconAny) && fs.existsSync(iconMask)) {
+              const densities = ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"];
+              for (const d of densities) {
+                const dir = path.join(resDir, d);
+                if (fs.existsSync(dir)) {
+                  fs.copyFileSync(iconAny, path.join(dir, "ic_launcher.png"));
+                  fs.copyFileSync(iconAny, path.join(dir, "ic_launcher_round.png"));
+                  fs.copyFileSync(iconMask, path.join(dir, "ic_launcher_foreground.png"));
+                }
+              }
+            }
+          '
+
+      - name: Make Gradle wrapper executable
+        working-directory: android
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK for download
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk VelvetFR-debug.apk
+
+      - name: Upload VelvetFR-debug.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: VelvetFR-debug-apk
+          path: VelvetFR-debug.apk
+          retention-days: 30

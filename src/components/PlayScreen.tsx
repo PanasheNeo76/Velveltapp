@@ -167,10 +167,7 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
   );
 
   const hideoutTier = HIDEOUT_TIERS[save.hideoutTier] ?? HIDEOUT_TIERS[0];
-  const hideoutBonusMult = useMemo(() => {
-    const bonuses = [1, 1.1, 1.2, 1.35, 1.5];
-    return bonuses[save.hideoutTier] ?? 1;
-  }, [save.hideoutTier]);
+  const hideoutBonusMult = hideoutTier.bonusMult;
 
   const ownedFlexEmojis = useMemo(
     () => FLEX_ITEMS.filter((f) => save.ownedFlex.includes(f.id)).map((f) => f.emoji),
@@ -269,10 +266,11 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
       lowTimeWarnedRef.current = false;
       lastTargetRef.current = null;
 
+      const startSeconds = ROUND_SECONDS + (saveRef.current.charms.silkSuit ? 8 : 0);
       setActiveDistrict(targetDistrict);
-      setTimeLeft(ROUND_SECONDS);
+      setTimeLeft(startSeconds);
       setRoundCash(0);
-      setStreak(0);
+      setStreak(saveRef.current.charms.diamondRing ? 5 : 0);
       setBestStreak(0);
       setRoundHits(0);
       setRoundMisses(0);
@@ -384,20 +382,23 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
       const luckyDouble = save.charms.loadedDice && Math.random() < 0.2;
       const diceMult = luckyDouble ? 2 : 1;
 
+      const glovesMult = save.charms.velvetGloves ? 1.25 : 1;
       const earned = Math.round(
-        100 * mult * feverMult * hotHandMult * ratMult * diceMult * hideoutBonusMult,
+        100 * mult * feverMult * hotHandMult * ratMult * diceMult * glovesMult * hideoutBonusMult,
       );
       const bonusSeconds = 1.2 + (save.charms.espresso ? 0.5 : 0);
+      const maxFuse = ROUND_SECONDS + (save.charms.silkSuit ? 8 : 0) + 10;
 
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
       setRoundHits((h) => h + 1);
       setRoundCash((c) => c + earned);
-      setTimeLeft((t) => Math.min(ROUND_SECONDS + 10, t + bonusSeconds));
+      setTimeLeft((t) => Math.min(maxFuse, t + bonusSeconds));
       if (question.isRat) setRatsCleared((r) => r + 1);
 
       if (triggersFever) {
-        setFeverTime(FEVER_SECONDS);
+        const feverDuration = FEVER_SECONDS + (save.charms.silverWatch ? 1.5 : 0);
+        setFeverTime(feverDuration);
         playFeverThud(soundEnabled);
         vibrate([35, 25, 60], hapticsEnabled);
         fireConfetti(true);
@@ -588,7 +589,7 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-                #{districtMeta.number} · {districtMeta.region}
+                {districtMeta.flag} #{districtMeta.number} · {districtMeta.region}
               </span>
               <span className="text-xs font-semibold text-amber-300">
                 Change
@@ -596,6 +597,9 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
             </div>
             <div className="mt-1 font-display text-2xl font-bold text-zinc-50">
               {districtMeta.name}
+            </div>
+            <div className="mt-0.5 text-xs font-medium text-zinc-300">
+              {districtMeta.city}
             </div>
             <div className="mt-2.5 flex items-center gap-3 text-xs text-zinc-400">
               <span className="font-mono tabular-nums">60s fuse</span>
@@ -612,12 +616,17 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
 
           {/* Owned Flex Items Showcase */}
           {ownedFlexEmojis.length > 0 && (
-            <div className="mt-3 flex items-center justify-center gap-2 text-lg" aria-label="Hideout trophies">
-              {ownedFlexEmojis.map((em, i) => (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-lg" aria-label="Hideout trophies">
+              {ownedFlexEmojis.slice(0, 10).map((em, i) => (
                 <span key={`${em}-${i}`} className="drop-shadow-sm">
                   {em}
                 </span>
               ))}
+              {ownedFlexEmojis.length > 10 && (
+                <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
+                  +{ownedFlexEmojis.length - 10}
+                </span>
+              )}
             </div>
           )}
 
@@ -664,7 +673,9 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
         {/* Round Summary */}
         <div className="my-auto flex flex-col items-center text-center">
           <p className="font-mono text-xs font-semibold tracking-wider text-emerald-400 tabular-nums">
-            {cleared ? `DISTRICT #${activeDistrict} CLEARED` : `HEIST COMPLETE · ${roundHits}/${CLEAR_TARGET_HITS} TARGET`}
+            {cleared
+              ? `${districtMeta.flag} ${districtMeta.city.toUpperCase()} · #${activeDistrict} CLEARED`
+              : `${districtMeta.flag} ${districtMeta.city.toUpperCase()} · ${roundHits}/${CLEAR_TARGET_HITS} TARGET`}
           </p>
           <div className="mt-1 font-mono text-4xl font-bold text-amber-400 tabular-nums">
             +${roundCash.toLocaleString()}
@@ -838,7 +849,7 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
         {/* Active Round Micro Strip */}
         <div className="flex items-center justify-between px-1 text-[11px] font-mono tabular-nums text-zinc-400">
           <div className="flex items-center gap-2">
-            <span>#{activeDistrict}</span>
+            <span>{districtMeta.flag} #{activeDistrict}</span>
             <span>·</span>
             <span>{roundHits} hits</span>
             {goldToothReady && (

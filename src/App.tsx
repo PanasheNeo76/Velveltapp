@@ -19,6 +19,7 @@ import { PlayScreen } from './components/PlayScreen';
 import { usePlayerSave } from './hooks/usePlayerSave';
 import type { TabId } from './types';
 import { initSpeechVoices, unlockAudioEngine } from './utils/audio';
+import { initNativeShell, isNativeApp } from './utils/native';
 
 const NAV_ITEMS: { id: TabId; label: string; Icon: typeof Swords }[] = [
   { id: 'play', label: 'Play', Icon: Swords },
@@ -35,10 +36,13 @@ export default function App() {
 
   useEffect(() => {
     initSpeechVoices();
-    try {
-      registerSW({ immediate: true });
-    } catch {
-      // Ignore SW registration error on unsupported contexts
+    void initNativeShell();
+    if (!isNativeApp()) {
+      try {
+        registerSW({ immediate: true });
+      } catch {
+        // Ignore SW registration error on unsupported contexts
+      }
     }
   }, []);
 

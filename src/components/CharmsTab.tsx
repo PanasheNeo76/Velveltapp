@@ -33,7 +33,7 @@ export function CharmsTab({ save, setSave }: CharmsTabProps) {
             Balatro Charms
           </h2>
           <span className="font-mono text-xs text-amber-400 tabular-nums">
-            {ownedCount}/4 active
+            {ownedCount}/{CHARM_DEFS.length} active
           </span>
         </div>
         <p className="mt-0.5 text-xs text-zinc-400">

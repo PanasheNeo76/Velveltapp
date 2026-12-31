@@ -14,7 +14,15 @@ export interface WordProgress {
   misses: number;
 }
 
-export type CharmId = 'espresso' | 'loadedDice' | 'goldTooth' | 'snitchMagnet';
+export type CharmId =
+  | 'espresso'
+  | 'velvetGloves'
+  | 'loadedDice'
+  | 'goldTooth'
+  | 'silverWatch'
+  | 'snitchMagnet'
+  | 'silkSuit'
+  | 'diamondRing';
 
 export interface CharmDef {
   id: CharmId;
@@ -32,6 +40,7 @@ export interface HideoutTier {
   emoji: string;
   cost: number;
   bonusText: string;
+  bonusMult: number;
 }
 
 export interface FlexItem {
@@ -39,6 +48,7 @@ export interface FlexItem {
   name: string;
   emoji: string;
   cost: number;
+  origin: string;
 }
 
 export type TabId = 'play' | 'map' | 'charms' | 'cards' | 'hideout';
@@ -67,10 +77,27 @@ export interface PlayerSave {
   settings: GameSettings;
 }
 
+export type RegionKey = 'france' | 'morocco' | 'algeria' | 'congo' | 'haiti' | 'riviera';
+
+export interface RegionInfo {
+  key: RegionKey;
+  label: string;
+  flag: string;
+  rangeStart: number;
+  rangeEnd: number;
+  tagline: string;
+  accentText: string;
+  accentBorder: string;
+  accentBg: string;
+}
+
 export interface DistrictMeta {
   number: number;
   name: string;
+  city: string;
   region: string;
+  regionKey: RegionKey;
+  flag: string;
   playable: boolean;
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { isNativeApp } from '../utils/native';
 
 interface PWAInstallButtonProps {
   compact?: boolean;
@@ -9,6 +10,14 @@ interface PWAInstallButtonProps {
 export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+
+  if (isNativeApp()) {
+    return (
+      <div className="inline-flex w-full min-h-[44px] items-center justify-center rounded-2xl border border-emerald-500/35 bg-emerald-950/30 px-4 text-xs font-semibold text-emerald-300">
+        Running as Android Native App
+      </div>
+    );
+  }
 
   if (isInstalled) {
     return (
