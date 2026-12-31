@@ -7,8 +7,10 @@ import {
   FLEX_ITEMS,
   HIDEOUT_TIERS,
   PLAYABLE_DISTRICTS,
+  getRegionMeta,
   pickBossLine,
 } from '../data/gameConfig';
+import { RegionFlag } from './RegionFlag';
 import type {
   FloatingPopup,
   FrenchWord,
@@ -165,6 +167,15 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
     () => DISTRICTS.find((d) => d.number === activeDistrict) ?? DISTRICTS[0],
     [activeDistrict],
   );
+  const regionTheme = useMemo(
+    () => getRegionMeta(save.activeThemeRegion ?? 'france'),
+    [save.activeThemeRegion],
+  );
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [regionTheme.key]);
 
   const hideoutTier = HIDEOUT_TIERS[save.hideoutTier] ?? HIDEOUT_TIERS[0];
   const hideoutBonusMult = hideoutTier.bonusMult;
@@ -554,65 +565,99 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
   if (phase === 'IDLE') {
     return (
       <div className="relative flex h-full flex-col justify-between px-4 pb-3 pt-2 overflow-hidden">
-        {/* Ambient Casino Glow */}
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-amber-500/15 blur-3xl" />
+        {/* Region-themed ambient art & scrim */}
+        {!heroImgFailed ? (
+          <img
+            src={regionTheme.image}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            onError={() => setHeroImgFailed(true)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-30"
+          />
+        ) : null}
+        <div className={`pointer-events-none absolute inset-0 ${regionTheme.ambientGlow}`} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-zinc-950/75 via-zinc-950/60 to-zinc-950/95" />
 
         {/* Boss Henri Banner */}
-        <div className="relative rounded-2xl border border-amber-400/30 bg-zinc-900/90 px-3.5 py-2.5">
-          <p className="text-[12.5px] font-medium leading-snug text-amber-100">
+        <div className={`relative rounded-2xl border ${regionTheme.accentBorder} bg-zinc-950/85 px-3.5 py-2 backdrop-blur-sm`}>
+          <p className="text-[12px] font-medium leading-snug text-amber-100">
             {bossLine}
           </p>
         </div>
 
         {/* Hero Center Stage */}
-        <div className="relative my-auto flex flex-col items-center text-center py-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
-            <span>{hideoutTier.emoji} {hideoutTier.name}</span>
+        <div className="relative my-auto flex flex-col items-center text-center py-1.5">
+          <div className="flex items-center gap-2 text-xs font-medium">
+            <span className={regionTheme.accentText}>{hideoutTier.emoji} {hideoutTier.name}</span>
             <span className="text-zinc-600">·</span>
-            <span className="font-mono tabular-nums text-zinc-400">
-              District #{districtMeta.number}
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-zinc-300">
+              <RegionFlag region={regionTheme.key} size="xs" />
+              {regionTheme.label} Look
             </span>
           </div>
 
-          <h1 className="mt-2 font-display text-[36px] font-bold leading-[1.06] tracking-tight text-zinc-50 text-balance">
+          <h1 className="mt-1.5 font-display text-[36px] font-bold leading-[1.04] tracking-tight text-zinc-50 text-balance drop-shadow-sm">
             Velvet <span className="text-amber-400">Cartel</span>
           </h1>
-          <p className="mt-1 text-sm font-semibold tracking-wide text-pink-400">
-            French Vault Edition
+          <p className={`mt-1 text-xs font-semibold tracking-wide ${regionTheme.accentText}`}>
+            {regionTheme.tagline}
           </p>
 
-          {/* Current District Preview Card */}
-          <button
-            type="button"
-            onClick={onGoToMap}
-            className="mt-5 w-full rounded-3xl border border-emerald-500/35 bg-gradient-to-b from-emerald-950/60 to-zinc-900/90 px-5 py-4 text-left active:scale-[0.98] transition-transform"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-                {districtMeta.flag} #{districtMeta.number} · {districtMeta.region}
-              </span>
-              <span className="text-xs font-semibold text-amber-300">
-                Change
-              </span>
-            </div>
-            <div className="mt-1 font-display text-2xl font-bold text-zinc-50">
-              {districtMeta.name}
-            </div>
-            <div className="mt-0.5 text-xs font-medium text-zinc-300">
-              {districtMeta.city}
-            </div>
-            <div className="mt-2.5 flex items-center gap-3 text-xs text-zinc-400">
-              <span className="font-mono tabular-nums">60s fuse</span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">
-                {save.missedWords.length} {save.missedWords.length === 1 ? 'Rat' : 'Rats'} active
-              </span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">
-                Best ${save.bestScore.toLocaleString()}
-              </span>
-            </div>
-          </button>
+          {/* Current District & Region Preview Card */}
+          <div className={`mt-4 w-full overflow-hidden rounded-3xl border ${regionTheme.accentBorder} bg-zinc-950/85 backdrop-blur-md text-left`}>
+            <button
+              type="button"
+              onClick={onGoToMap}
+              className="w-full px-4 pt-3.5 pb-2.5 text-left active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold ${regionTheme.accentText} tabular-nums`}>
+                  <RegionFlag region={districtMeta.regionKey} size="xs" />
+                  #{districtMeta.number} · {districtMeta.region}
+                </span>
+                <span className="text-xs font-semibold text-amber-300">
+                  Change Region
+                </span>
+              </div>
+              <div className="mt-1 font-display text-2xl font-bold text-zinc-50 leading-tight">
+                {districtMeta.name}
+              </div>
+              <div className="mt-0.5 text-xs text-zinc-300">
+                {districtMeta.city}
+                <span className="mx-1.5 text-zinc-600">·</span>
+                <span className="font-mono tabular-nums text-zinc-400">
+                  Best ${save.bestScore.toLocaleString()}
+                </span>
+                <span className="mx-1.5 text-zinc-600">·</span>
+                <span className="font-mono tabular-nums text-purple-300">
+                  {save.missedWords.length} {save.missedWords.length === 1 ? 'Rat' : 'Rats'}
+                </span>
+              </div>
+            </button>
+
+            {/* Beginner French Snippet & Lore */}
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudioEngine();
+                speakFrench(regionTheme.snippet.fr, true);
+                vibrate(12, save.settings.hapticsEnabled);
+              }}
+              className={`flex w-full items-start justify-between gap-2 border-t border-white/10 ${regionTheme.accentBg} px-4 py-2 text-left active:scale-[0.99] transition-transform`}
+            >
+              <div className="min-w-0">
+                <div className="text-[11.5px] text-zinc-100 leading-snug">
+                  <strong className="font-bold">“{regionTheme.snippet.fr}”</strong>{' '}
+                  <span className="text-zinc-300">— {regionTheme.snippet.en}</span>
+                </div>
+                <p className="mt-0.5 text-[10.5px] text-zinc-300/90 leading-snug line-clamp-2">
+                  {districtMeta.tip ?? regionTheme.snippet.note}
+                </p>
+              </div>
+              <Volume2 className={`mt-0.5 h-4 w-4 shrink-0 ${regionTheme.accentText}`} />
+            </button>
+          </div>
 
           {/* Owned Flex Items Showcase */}
           {ownedFlexEmojis.length > 0 && (
@@ -631,13 +676,13 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
           )}
 
           {/* Compact Trait Strip */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11.5px] text-zinc-400">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-300">
             <span><span className="text-cyan-300 font-semibold">le</span> masc</span>
-            <span className="text-zinc-700">·</span>
+            <span className="text-zinc-600">·</span>
             <span><span className="text-pink-300 font-semibold">la</span> fem</span>
-            <span className="text-zinc-700">·</span>
+            <span className="text-zinc-600">·</span>
             <span>5-hit <span className="text-amber-300 font-semibold">Fever 3X</span></span>
-            <span className="text-zinc-700">·</span>
+            <span className="text-zinc-600">·</span>
             <span><span className="text-purple-300 font-semibold">fr-FR</span> voice</span>
           </div>
         </div>
@@ -647,7 +692,7 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
           <button
             type="button"
             onClick={() => startRound(save.selectedDistrict, false)}
-            className="flex w-full min-h-[64px] items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-6 text-lg font-extrabold tracking-wide text-zinc-950 shadow-lg shadow-amber-500/25 active:scale-95 transition-transform"
+            className={`flex w-full min-h-[62px] items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r ${regionTheme.buttonGradient} px-6 text-lg font-extrabold tracking-wide text-zinc-950 shadow-lg active:scale-95 transition-transform`}
           >
             <Play className="h-5 w-5 fill-zinc-950" />
             <span>START HEIST</span>
@@ -771,6 +816,19 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
         shaking ? 'animate-screen-shake' : ''
       }`}
     >
+      {/* Active region atmospheric backdrop */}
+      {!heroImgFailed && (
+        <img
+          src={regionTheme.image}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          onError={() => setHeroImgFailed(true)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-20"
+        />
+      )}
+      <div className={`pointer-events-none absolute inset-0 ${regionTheme.ambientGlow}`} />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-zinc-950/85 via-zinc-950/75 to-zinc-950/92" />
       {/* Fever Mode Gold Flash Overlay */}
       {isFever && (
         <div className="pointer-events-none absolute inset-0 border-2 border-amber-400/80 bg-amber-400/10 animate-fever-pulse rounded-xl" />
@@ -849,7 +907,10 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
         {/* Active Round Micro Strip */}
         <div className="flex items-center justify-between px-1 text-[11px] font-mono tabular-nums text-zinc-400">
           <div className="flex items-center gap-2">
-            <span>{districtMeta.flag} #{activeDistrict}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <RegionFlag region={regionTheme.key} size="xs" />
+              #{activeDistrict}
+            </span>
             <span>·</span>
             <span>{roundHits} hits</span>
             {goldToothReady && (
@@ -953,8 +1014,7 @@ export function PlayScreen({ save, setSave, onGoToMap, startSignal }: PlayScreen
           const isHit = feedbackTile?.id === opt.id && feedbackTile.kind === 'hit';
           const isMiss = feedbackTile?.id === opt.id && feedbackTile.kind === 'miss';
 
-          let tileClasses =
-            'border-emerald-500/35 bg-gradient-to-b from-emerald-950/65 to-zinc-900/95 text-zinc-50';
+          let tileClasses = `${regionTheme.tileStyle} text-zinc-50`;
 
           if (isRatTile) {
             tileClasses =

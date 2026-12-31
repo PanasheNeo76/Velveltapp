@@ -16,8 +16,10 @@ import { HideoutTab } from './components/HideoutTab';
 import { MapTab } from './components/MapTab';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PlayScreen } from './components/PlayScreen';
+import { RegionFlag } from './components/RegionFlag';
+import { getRegionMeta } from './data/gameConfig';
 import { usePlayerSave } from './hooks/usePlayerSave';
-import type { TabId } from './types';
+import type { RegionKey, TabId } from './types';
 import { initSpeechVoices, unlockAudioEngine } from './utils/audio';
 import { initNativeShell, isNativeApp } from './utils/native';
 
@@ -82,10 +84,21 @@ export default function App() {
     }
   };
 
+  const handleSelectTheme = (region: RegionKey) => {
+    setSave((prev) => ({
+      ...prev,
+      activeThemeRegion: region,
+    }));
+  };
+
+  const activeTheme = getRegionMeta(save.activeThemeRegion ?? 'france');
+
   return (
     <div className="relative flex h-[100dvh] w-full items-center justify-center bg-zinc-950 overflow-hidden">
-      {/* Subtle Desktop Ambient Backdrop */}
-      <div className="pointer-events-none fixed inset-0 hidden sm:block bg-[radial-gradient(circle_at_50%_15%,rgba(16,185,129,0.12),transparent_45%),radial-gradient(circle_at_80%_85%,rgba(245,158,11,0.08),transparent_45%)]" />
+      {/* Dynamic Desktop Ambient Backdrop matching the chosen country */}
+      <div
+        className={`pointer-events-none fixed inset-0 hidden sm:block transition-all duration-500 ${activeTheme.ambientGlow}`}
+      />
 
       <OfflineIndicator />
 
@@ -94,6 +107,7 @@ export default function App() {
         {/* Compact Top Bar (<= 56px) */}
         <header className="safe-pt z-20 flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-950/95 px-3.5 pb-2 backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
+            <RegionFlag region={activeTheme.key} size="sm" />
             <span className="font-display text-base font-bold tracking-tight text-zinc-50 whitespace-nowrap">
               VelvetFR
             </span>
@@ -150,7 +164,11 @@ export default function App() {
             />
           )}
           {activeTab === 'map' && (
-            <MapTab save={save} onSelectDistrict={handleSelectDistrict} />
+            <MapTab
+              save={save}
+              onSelectDistrict={handleSelectDistrict}
+              onSelectTheme={handleSelectTheme}
+            />
           )}
           {activeTab === 'charms' && (
             <CharmsTab save={save} setSave={setSave} />

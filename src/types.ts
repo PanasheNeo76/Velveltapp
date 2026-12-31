@@ -74,21 +74,35 @@ export interface PlayerSave {
   charms: Record<CharmId, boolean>;
   hideoutTier: number;
   ownedFlex: string[];
+  activeThemeRegion: RegionKey;
   settings: GameSettings;
 }
 
 export type RegionKey = 'france' | 'morocco' | 'algeria' | 'congo' | 'haiti' | 'riviera';
 
+export interface RegionSnippet {
+  fr: string;
+  en: string;
+  note: string;
+}
+
 export interface RegionInfo {
   key: RegionKey;
   label: string;
   flag: string;
+  image: string;
   rangeStart: number;
   rangeEnd: number;
   tagline: string;
+  lore: string;
+  snippet: RegionSnippet;
   accentText: string;
   accentBorder: string;
   accentBg: string;
+  buttonGradient: string;
+  tileStyle: string;
+  ambientGlow: string;
+  badgeBg: string;
 }
 
 export interface DistrictMeta {
@@ -99,6 +113,8 @@ export interface DistrictMeta {
   regionKey: RegionKey;
   flag: string;
   playable: boolean;
+  lore?: string;
+  tip?: string;
 }
 
 export type RoundPhase = 'IDLE' | 'PLAYING' | 'SAFE_PICK' | 'ROUND_OVER';

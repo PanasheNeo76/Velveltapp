@@ -27,6 +27,7 @@ export const DEFAULT_SAVE: PlayerSave = {
   },
   hideoutTier: 0,
   ownedFlex: [],
+  activeThemeRegion: 'france',
   settings: {
     soundEnabled: true,
     speechEnabled: true,

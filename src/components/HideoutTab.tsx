@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, Lock, Smartphone, Vibrate, Volume2, VolumeX } from 'lucide-react';
-import { FLEX_ITEMS, HIDEOUT_TIERS } from '../data/gameConfig';
+import { FLEX_ITEMS, HIDEOUT_TIERS, REGIONS } from '../data/gameConfig';
 import type { PlayerSave } from '../types';
 import { playBuyClick, vibrate } from '../utils/audio';
 import { PWAInstallButton } from './PWAInstallButton';
+import { RegionFlag } from './RegionFlag';
 
 interface HideoutTabProps {
   save: PlayerSave;
@@ -13,8 +14,17 @@ interface HideoutTabProps {
 
 export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [flexFilter, setFlexFilter] = useState<string>('all');
 
   const currentTier = HIDEOUT_TIERS[save.hideoutTier] ?? HIDEOUT_TIERS[0];
+
+  const visibleFlex = useMemo(() => {
+    if (flexFilter === 'all') return FLEX_ITEMS;
+    if (flexFilter === 'owned') {
+      return FLEX_ITEMS.filter((item) => save.ownedFlex.includes(item.id));
+    }
+    return FLEX_ITEMS.filter((item) => item.origin.toLowerCase() === flexFilter);
+  }, [flexFilter, save.ownedFlex]);
 
   const upgradeTier = (tierId: number, cost: number) => {
     if (tierId !== save.hideoutTier + 1 || save.coins < cost) return;
@@ -61,7 +71,10 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
                 {currentTier.name}
               </div>
               <div className="text-xs text-zinc-400">
-                {currentTier.location} · <span className="text-emerald-400 font-semibold">{currentTier.bonusText}</span>
+                {currentTier.location} ·{' '}
+                <span className="text-emerald-400 font-semibold">
+                  {currentTier.bonusText}
+                </span>
               </div>
             </div>
           </div>
@@ -130,53 +143,100 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
         </div>
       </section>
 
-      {/* Emoji Flex Trophies */}
-      <section className="space-y-2">
+      {/* Emoji Flex Trophies (68 items with region filter!) */}
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider text-zinc-400">
-            FLEX TROPHIES (SHOWN ON PLAY)
+            FLEX TROPHIES
           </h3>
           <span className="font-mono text-[11px] text-amber-400 tabular-nums">
             {save.ownedFlex.length}/{FLEX_ITEMS.length}
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {FLEX_ITEMS.map((item) => {
-            const owned = save.ownedFlex.includes(item.id);
-            const canAfford = save.coins >= item.cost;
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={owned || !canAfford}
-                onClick={() => buyFlex(item.id, item.cost)}
-                className={`flex min-h-[88px] flex-col items-center justify-center rounded-2xl border p-2 text-center active:scale-95 transition-transform ${
-                  owned
-                    ? 'border-amber-400/50 bg-amber-500/10'
-                    : canAfford
-                      ? 'border-zinc-700 bg-zinc-900'
-                      : 'border-zinc-800 bg-zinc-900/50 opacity-60'
-                }`}
-              >
-                <span className="text-2xl">{item.emoji}</span>
-                <span className="mt-1 text-[10.5px] font-semibold text-zinc-200 leading-tight">
-                  {item.name}
-                </span>
-                <span className="text-[9.5px] text-zinc-500">
-                  {item.origin}
-                </span>
-                <span
-                  className={`mt-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                    owned ? 'text-emerald-400' : 'text-amber-300'
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button
+            type="button"
+            onClick={() => setFlexFilter('all')}
+            className={`min-h-[32px] shrink-0 rounded-xl px-2.5 text-[11px] font-semibold whitespace-nowrap active:scale-95 ${
+              flexFilter === 'all'
+                ? 'bg-amber-400 text-zinc-950'
+                : 'bg-zinc-900 text-zinc-300 border border-zinc-800'
+            }`}
+          >
+            All ({FLEX_ITEMS.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFlexFilter('owned')}
+            className={`min-h-[32px] shrink-0 rounded-xl px-2.5 text-[11px] font-semibold whitespace-nowrap active:scale-95 ${
+              flexFilter === 'owned'
+                ? 'bg-emerald-400 text-zinc-950'
+                : 'bg-zinc-900 text-zinc-300 border border-zinc-800'
+            }`}
+          >
+            Owned ({save.ownedFlex.length})
+          </button>
+          {REGIONS.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              onClick={() => setFlexFilter(r.key)}
+              className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold whitespace-nowrap active:scale-95 ${
+                flexFilter === r.key
+                  ? 'bg-zinc-50 text-zinc-950'
+                  : 'bg-zinc-900 text-zinc-300 border border-zinc-800'
+              }`}
+            >
+              <RegionFlag region={r.key} size="xs" />
+              <span>{r.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {visibleFlex.length === 0 ? (
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 py-6 text-center text-xs text-zinc-400">
+            No trophies owned yet. Crack vaults to start collecting!
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {visibleFlex.map((item) => {
+              const owned = save.ownedFlex.includes(item.id);
+              const canAfford = save.coins >= item.cost;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={owned || !canAfford}
+                  onClick={() => buyFlex(item.id, item.cost)}
+                  className={`flex min-h-[96px] flex-col items-center justify-center rounded-2xl border p-2 text-center active:scale-95 transition-transform ${
+                    owned
+                      ? 'border-amber-400/55 bg-amber-500/12'
+                      : canAfford
+                        ? 'border-zinc-700 bg-zinc-900'
+                        : 'border-zinc-800 bg-zinc-900/50 opacity-65'
                   }`}
                 >
-                  {owned ? 'Owned' : `$${item.cost.toLocaleString()}`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span className="text-2xl leading-none">{item.emoji}</span>
+                  <span className="mt-1.5 text-[10.5px] font-semibold text-zinc-100 leading-tight line-clamp-1">
+                    {item.name}
+                  </span>
+                  <span className="mt-0.5 text-[9.5px] text-zinc-500">
+                    {item.origin}
+                  </span>
+                  <span
+                    className={`mt-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      owned ? 'text-emerald-400' : 'text-amber-300'
+                    }`}
+                  >
+                    {owned ? 'Owned' : `$${item.cost.toLocaleString()}`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Audio, Speech, Haptics Controls */}
@@ -202,7 +262,11 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
                 : 'border-zinc-800 bg-zinc-900 text-zinc-500'
             }`}
           >
-            {save.settings.soundEnabled ? <Volume2 className="h-4 w-4 mb-0.5" /> : <VolumeX className="h-4 w-4 mb-0.5" />}
+            {save.settings.soundEnabled ? (
+              <Volume2 className="h-4 w-4 mb-0.5" />
+            ) : (
+              <VolumeX className="h-4 w-4 mb-0.5" />
+            )}
             <span>FX Audio</span>
           </button>
 
@@ -223,7 +287,9 @@ export function HideoutTab({ save, setSave, onResetSave }: HideoutTabProps) {
                 : 'border-zinc-800 bg-zinc-900 text-zinc-500'
             }`}
           >
-            <span className="font-mono text-xs font-bold leading-none mb-1">FR</span>
+            <span className="font-mono text-xs font-bold leading-none mb-1">
+              FR
+            </span>
             <span>fr-FR Voice</span>
           </button>
 
